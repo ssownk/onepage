@@ -90,6 +90,14 @@ details{margin-top:14px;border:1px solid #d5dbe3;border-radius:10px;padding:8px 
 @media screen and (max-width:820px){main{padding:10px;gap:14px;display:block}form{width:100%;padding:14px}#view{width:100%;max-width:560px;min-width:0;position:static;margin:14px auto 0}input,textarea,select{font-size:16px}.two{flex-wrap:wrap}.two>label{min-width:140px}input[type=file]{font-size:14px}body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
 #bar{display:flex;gap:8px;position:fixed;left:0;right:0;bottom:0;z-index:9;padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:#fffffff2;box-shadow:0 -2px 10px #0002}#bar button{margin:0}}
 @media print{#bar,#nojs{display:none!important}html,body{width:210mm;height:296mm;margin:0;padding:0;overflow:hidden}canvas{display:block;height:296mm!important}}
+#stage{position:relative}#stage canvas{display:block}#ov{position:absolute;inset:0;overflow:hidden}
+#ov div{position:absolute;border:1.5px dashed #1a73e8;touch-action:none;cursor:move;user-select:none;-webkit-user-select:none}
+#ov div.sel{border:2.5px solid #1a73e8;background:#1a73e81f}#ov div.off{border-color:#777;background:#7773}
+#ov b{display:none;position:absolute;left:0;top:0;font:600 11px/1.6 "OP Sarabun",sans-serif;background:#1a73e8;color:#fff;padding:0 5px;white-space:nowrap}#ov div.sel b,#ov div.off b{display:block}
+#ov i{display:none;position:absolute;right:0;bottom:0;width:24px;height:24px;border-radius:50% 0 0 0;background:#1a73e8;border:2px solid #fff;cursor:nwse-resize}#ov div.sel i{display:block}
+#edbar{background:#fff;border-radius:10px;padding:8px 12px;margin-bottom:8px}#edbar b{display:block}#edbar button{margin-top:6px;padding:7px;font-size:14px}.two>button{flex:1}
+@media screen and (min-width:821px){#view.editing{width:min(620px,calc((100vh - 220px)*.707))}}
+@media print{#ov,#edbar{display:none!important}}
 </style>
 </head>
 <body>
@@ -106,12 +114,7 @@ details{margin-top:14px;border:1px solid #d5dbe3;border-radius:10px;padding:8px 
 <label>ลำดับเนื้อหา<select id="order"><option value="text">ข้อความอยู่บน รูปอยู่ล่าง</option><option value="photo">รูปอยู่บน ข้อความอยู่ล่าง</option></select></label>
 <label>การจัดวางรูปกิจกรรม<select id="grid"><option value="auto">อัตโนมัติ</option><option value="hero">รูปแรกใหญ่ด้านบน</option><option value="beside">รูปแรกใหญ่ด้านซ้าย</option><option value="even">ตารางขนาดเท่ากัน</option><option value="tilt">ภาพถ่ายวางเอียง</option></select></label>
 <button type="button" class="alt" id="random">สุ่มรูปแบบและการจัดวาง</button>
-<details><summary>เพิ่มดีไซน์ของฉัน (จาก Canva)</summary>
-<small>1. กดดาวน์โหลดแม่แบบ แล้วอัปโหลดเข้า Canva ใช้เป็นแนวจัดวาง<br>2. ตกแต่งพื้นหลังขนาด A4 แนวตั้ง แล้วลบแม่แบบออก (ไม่ต้องใส่ตรา รูป หรือข้อความ)<br>3. ดาวน์โหลดเป็น PNG หรือ JPG แล้วเพิ่มที่ช่องด้านล่าง</small>
-<button type="button" class="alt" id="dguide">ดาวน์โหลดแม่แบบ A4</button>
-<label>เพิ่มดีไซน์<input type="file" accept="image/*" id="dfile"></label>
-<label>สีตัวอักษรส่วนหัว<select id="dink"><option value="white">สีขาว (พื้นหลังเข้ม)</option><option value="dark">สีเข้ม (พื้นหลังอ่อน)</option></select></label>
-<button type="button" class="alt" id="ddel">ลบดีไซน์ที่เลือกอยู่</button></details>
+<button type="button" id="editlay">จัดวางเอง (ลากย้ายบนภาพ)</button>
 <details open><summary>รูป ชื่อ และตำแหน่งผู้บริหาร</summary>
 <label>ชื่อ<input id="cname" placeholder="ชื่อ - นามสกุล เช่น นายสมชาย ใจดี"></label>
 <label>ตำแหน่ง<input id="cpos" placeholder="ตำแหน่ง เช่น สาธารณสุขอำเภอ..."></label>
@@ -139,7 +142,8 @@ details{margin-top:14px;border:1px solid #d5dbe3;border-radius:10px;padding:8px 
 <button type="button" id="pdf">พิมพ์ หรือบันทึกเป็น PDF</button>
 <button type="button" class="alt" id="clear">เริ่มข่าวใหม่</button>
 </form>
-<div id="view"><p id="warn"></p><canvas id="c" width="1588" height="2246"></canvas></div>
+<div id="view"><p id="warn"></p><div id="edbar" hidden><small>ลากเพื่อย้าย ลากจุดกลมมุมขวาล่างเพื่อปรับขนาด</small><b id="esel"></b><div class="two"><button type="button" class="alt" id="ehide">ซ่อน / แสดง</button><button type="button" class="alt" id="eone">ชิ้นนี้กลับที่เดิม</button></div><div class="two"><button type="button" class="alt" id="eall">คืนค่าทั้งหมด</button><button type="button" id="edone">เสร็จแล้ว</button></div></div>
+<div id="stage"><canvas id="c" width="1588" height="2246"></canvas><div id="ov" hidden></div></div></div>
 </main>
 <div id="bar"><button type="button" class="alt" id="peek">ดูตัวอย่าง</button><button type="button" id="quicksave">บันทึกรูป</button></div>
 <script>
@@ -251,7 +255,7 @@ function rects(n,mode,x,y,w,h,gap){const out=[],same=c=>c.map(()=>(h-gap*(c.leng
  else{const c=[[1],[2],[1,2],[2,2],[2,3],[3,3],[3,4],[3,2,3],[3,3,3],[3,4,3],[4,3,4],[4,4,4]][n-1],wt=c.map(v=>1/Math.sqrt(v)),sum=wt.reduce((a,b)=>a+b);rows(out,c,x,y,w,wt.map(v=>(h-gap*(c.length-1))*v/sum),gap)}
  return out}
 const MONTHS="มกราคม|กุมภาพันธ์|มีนาคม|เมษายน|พฤษภาคม|มิถุนายน|กรกฎาคม|สิงหาคม|กันยายน|ตุลาคม|พฤศจิกายน|ธันวาคม";
-const TX0=50,TW=694;
+const TX0=50;let TW=694,CW=738;
 function marks(p){const f=new Array(p.length).fill(0),set=(re,v)=>{for(const m of p.matchAll(re))for(let i=m.index;i<m.index+m[0].length;i++)f[i]=v};
  if($("auto").value==="yes"){set(new RegExp("(วัน(จันทร์|อังคาร|พุธ|พฤหัสบดี|ศุกร์|เสาร์|อาทิตย์)?\\s*ที่\\s*)?[0-9๐-๙]{1,2}\\s*("+MONTHS+")\\s*(พ\\.ศ\\.\\s*)?[0-9๐-๙]{4}","g"),1);set(/(วันที่\s*)?\d{1,2}\/\d{1,2}\/25\d\d/g,1);
   set(/(นายแพทย์|แพทย์หญิง|นางสาว|นาง(?!ฟ้า)|นาย(?!ก|อำเภอ|จ้าง|ช่าง|ทะเบียน))\s?[ก-๎]{2,}[ \u00a0]+[ก-๎]{2,}/g,1)}
@@ -279,14 +283,14 @@ function layoutText(text,fs,fam){const lines=[];let h=0;if(!text)return{lines,h}
   push(true)}
  return{lines,h}}
 function drawText(L,y,h,pad,kind,[d,m,b,a],fam,fs){
- if(kind==="tab"){shadow(true);box(28,y+12,738,h-12,16,"#fff");shadow(false);g.strokeStyle=a;g.lineWidth=2;g.beginPath();g.roundRect(34,y+18,726,h-24,12);g.stroke();
+ if(kind==="tab"){shadow(true);box(28,y+12,CW,h-12,16,"#fff");shadow(false);g.strokeStyle=a;g.lineWidth=2;g.beginPath();g.roundRect(34,y+18,CW-12,h-24,12);g.stroke();
   box(52,y,190,26,13,m);g.fillStyle="#fff";g.textAlign="center";fit("รายละเอียดกิจกรรม",15,700,BF,170);g.fillText("รายละเอียดกิจกรรม",147,y+18)}
- else if(kind==="double"){shadow(true);box(28,y,738,h,4,"#fff");shadow(false);g.strokeStyle=m;g.lineWidth=2.5;g.strokeRect(32,y+4,730,h-8);g.strokeStyle=a;g.lineWidth=1;g.strokeRect(38,y+10,718,h-20);
-  for(const[cx,cy]of[[32,y+4],[762,y+4],[32,y+h-4],[762,y+h-4]]){diamond(cx,cy,9,a);diamond(cx,cy,4,d)}}
- else if(kind==="soft"){box(28,y,738,h,22,"#fff");g.globalAlpha=.13;box(28,y,738,h,22,m);g.globalAlpha=1;g.strokeStyle=m;g.lineWidth=2;g.setLineDash([8,6]);g.beginPath();g.roundRect(34,y+6,726,h-12,17);g.stroke();g.setLineDash([])}
- else if(kind==="note"){shadow(true);box(28,y,738,h,6,"#fffdf4");shadow(false);g.globalAlpha=.22;g.fillStyle=m;let ly=y+pad;for(const l of L.lines){ly+=l.lh;g.fillRect(44,ly-l.lh*.12,706,1)}g.globalAlpha=.8;g.fillStyle=a;g.fillRect(337,y-7,120,15);g.globalAlpha=1}
- else if(kind==="card"){shadow(true);box(28,y,738,h,16,"#fff");shadow(false);box(28,y,8,h,4,m);path(`M766 ${y+h-34}V${y+h-16}Q766 ${y+h} 750 ${y+h}H732Z`,a)}
- else{g.globalAlpha=.75;box(28,y,738,h,12,"#fff");g.globalAlpha=1}
+ else if(kind==="double"){shadow(true);box(28,y,CW,h,4,"#fff");shadow(false);g.strokeStyle=m;g.lineWidth=2.5;g.strokeRect(32,y+4,CW-8,h-8);g.strokeStyle=a;g.lineWidth=1;g.strokeRect(38,y+10,CW-20,h-20);
+  for(const[cx,cy]of[[32,y+4],[24+CW,y+4],[32,y+h-4],[24+CW,y+h-4]]){diamond(cx,cy,9,a);diamond(cx,cy,4,d)}}
+ else if(kind==="soft"){box(28,y,CW,h,22,"#fff");g.globalAlpha=.13;box(28,y,CW,h,22,m);g.globalAlpha=1;g.strokeStyle=m;g.lineWidth=2;g.setLineDash([8,6]);g.beginPath();g.roundRect(34,y+6,CW-12,h-12,17);g.stroke();g.setLineDash([])}
+ else if(kind==="note"){shadow(true);box(28,y,CW,h,6,"#fffdf4");shadow(false);g.globalAlpha=.22;g.fillStyle=m;let ly=y+pad;for(const l of L.lines){ly+=l.lh;g.fillRect(44,ly-l.lh*.12,CW-32,1)}g.globalAlpha=.8;g.fillStyle=a;g.fillRect(CW/2-32,y-7,120,15);g.globalAlpha=1}
+ else if(kind==="card"){shadow(true);box(28,y,CW,h,16,"#fff");shadow(false);box(28,y,8,h,4,m);path(`M${28+CW} ${y+h-34}V${y+h-16}Q${28+CW} ${y+h} ${12+CW} ${y+h}H${CW-6}Z`,a)}
+ else{g.globalAlpha=.75;box(28,y,CW,h,12,"#fff");g.globalAlpha=1}
  let ly=y+pad;g.textAlign="left";
  for(const l of L.lines){const base=ly+l.lh*.68;ly+=l.lh;if(!l.items.length)continue;
   if(l.bullet)diamond(TX0+fs*.45,base-fs*.32,fs*.3,m);
@@ -299,31 +303,54 @@ function ft(text,hint,x,y,max){if(text)g.fillText(text,x,y,max);else if(!EXPORT)
 function roundLogo(i){if(i.round===undefined){const t=document.createElement("canvas");t.width=t.height=50;const x=t.getContext("2d");x.drawImage(i,0,0,50,50);
   i.round=[[1,1],[48,1],[1,48],[48,48]].every(([a,b])=>{const d=x.getImageData(a,b,1,1).data;return d[3]<40||(d[0]>235&&d[1]>235&&d[2]>235)})}return i.round}
 function drawSeal(i,cx,cy){const k=roundLogo(i)?142/Math.max(i.width,i.height):146/Math.hypot(i.width,i.height);g.drawImage(i,cx-i.width*k/2,cy-i.height*k/2,i.width*k,i.height*k)}
+const PARTS={seal:"ตรา",title:"ชื่อจดหมายข่าว",date:"วันที่",chief:"รูปผู้บริหาร",name:"ชื่อ ตำแหน่ง",head:"หัวข้อข่าว",text:"เนื้อหา",photos:"รูปกิจกรรม",footer:"ข้อความด้านล่าง"};
+var LAY={},BOX={},layouts={},editing=false,sel=null,nodes={};
+function el(id,def,fn){const o=LAY[id],moved=o&&o.x!=null,k=moved?o.w/def.w:1;BOX[id]={x:moved?o.x:def.x,y:moved?o.y:def.y,w:def.w*k,h:def.h*k,hide:!!(o&&o.hide)};if(o&&o.hide)return;
+ g.save();if(moved){g.translate(o.x,o.y);g.scale(k,k);g.translate(-def.x,-def.y)}fn();g.restore()}
+function area(id,def,fn){const o=LAY[id],moved=!!(o&&o.x!=null),r=moved?{x:o.x,y:o.y,w:o.w,h:o.h}:def;BOX[id]={x:r.x,y:r.y,w:r.w,h:r.h,hide:!!(o&&o.hide)};if(o&&o.hide)return;
+ g.save();g.translate(r.x-def.x,r.y-def.y);CW=r.w;TW=r.w-44;fn(r.h,moved);CW=738;TW=694;g.restore()}
+const mine=()=>layouts[$("style").value]||(layouts[$("style").value]={});
+const keepLayout=()=>store.set("layouts",JSON.stringify(layouts));
+function syncOverlay(){const ov=$("ov");ov.hidden=!editing;$("edbar").hidden=!editing;$("view").classList.toggle("editing",editing);if(!editing)return;
+ for(const id in nodes)if(!BOX[id]){nodes[id].remove();delete nodes[id]}
+ Object.keys(BOX).sort((a,b)=>BOX[b].w*BOX[b].h-BOX[a].w*BOX[a].h).forEach((id,i)=>{let n=nodes[id];if(!n){n=nodes[id]=document.createElement("div");n.innerHTML="<b></b><i></i>";n.dataset.id=id;ov.appendChild(n);dragger(n,id)}
+  const r=BOX[id];n.className=(id===sel?"sel ":"")+(r.hide?"off":"");Object.assign(n.style,{left:r.x/7.94+"%",top:r.y/11.23+"%",width:r.w/7.94+"%",height:r.h/11.23+"%",zIndex:id===sel?50:i+1});n.firstChild.textContent=PARTS[id]+(r.hide?" (ซ่อน)":"")});
+ $("esel").textContent=sel&&BOX[sel]?"กำลังเลือก: "+PARTS[sel]:"แตะหรือคลิกชิ้นที่ต้องการ";$("ehide").disabled=$("eone").disabled=!(sel&&BOX[sel])}
+let waiting=false;const later=()=>{if(!waiting){waiting=true;requestAnimationFrame(()=>{waiting=false;draw()})}};
+function dragger(n,id){n.addEventListener("pointerdown",e=>{e.preventDefault();e.stopPropagation();sel=id;
+ const r={...BOX[id]},size=e.target.tagName==="I",k=794/$("c").getBoundingClientRect().width,sx=e.clientX,sy=e.clientY,free=id==="text"||id==="photos",clamp=(v,a,b)=>Math.min(Math.max(v,a),b);let going=false;
+ try{n.setPointerCapture(e.pointerId)}catch(err){}
+ const move=ev=>{const dx=(ev.clientX-sx)*k,dy=(ev.clientY-sy)*k;if(!going&&Math.hypot(dx,dy)<3)return;going=true;const o={x:r.x,y:r.y,w:r.w,h:r.h};
+  if(size){if(free){o.w=clamp(r.w+dx,280,794);o.h=clamp(r.h+dy,90,1100)}else{o.w=clamp(r.w+dx,40,794);o.h=r.h*o.w/r.w}}else{o.x=clamp(r.x+dx,-r.w/2,794-r.w/2);o.y=clamp(r.y+dy,-r.h/2,1123-r.h/2)}
+  mine()[id]={...mine()[id],...o};later()};
+ const up=()=>{n.removeEventListener("pointermove",move);n.removeEventListener("pointerup",up);n.removeEventListener("pointercancel",up);keepLayout();draw()};
+ n.addEventListener("pointermove",move);n.addEventListener("pointerup",up);n.addEventListener("pointercancel",up);syncOverlay()})}
 function draw(){
- syncDesign();
+ LAY=layouts[$("style").value]||{};BOX={};
  const st=STYLES[$("style").value]||STYLES.wave;const[dark,mid,bg,acc]=THEMES[$("theme").value];let warn="";
  g.setTransform(2,0,0,2,0,0);g.textBaseline="alphabetic";
  const TF=fam("ftitle"),HF=fam("fhead"),NF=fam("fname");BF=fam("fother");
  const L=$("side").value==="left",CX=L?132:662,TX=L?268:184,flip=()=>{if(L){g.translate(W,0);g.scale(-1,1)}};
  g.fillStyle=bg;g.fillRect(0,0,W,H);MIR=L;g.save();flip();st.head(dark,mid,bg,acc);g.restore();
  const tc=st.light?dark:"#fff";
- if(img.seal||!EXPORT)circle(L?698:96,90,78,"#fff");if(img.seal)drawSeal(img.seal,L?698:96,90);else{g.fillStyle="#777";g.textAlign="center";g.font="600 18px "+NF;ft("","ใส่ตราหน่วยงาน",L?698:96,96)}g.textAlign="left";
- g.textAlign="left";g.fillStyle=tc;fit("จดหมายข่าว",52,700,TF,L?340:356);g.fillText("จดหมายข่าว",TX,82);
+ el("seal",{x:(L?698:96)-78,y:12,w:156,h:156},()=>{if(img.seal||!EXPORT)circle(L?698:96,90,78,"#fff");if(img.seal)drawSeal(img.seal,L?698:96,90);else{g.fillStyle="#777";g.textAlign="center";g.font="600 18px "+NF;ft("","ใส่ตราหน่วยงาน",L?698:96,96)}g.textAlign="left";});
+ el("title",{x:TX,y:36,w:L?340:356,h:130},()=>{g.textAlign="left";g.fillStyle=tc;fit("จดหมายข่าว",52,700,TF,L?340:356);g.fillText("จดหมายข่าว",TX,82);
  g.fillStyle=st.light?mid:acc;fit("ประชาสัมพันธ์",30,700,TF,L?340:356);g.fillText("ประชาสัมพันธ์",TX+2,122);
- g.fillStyle=tc;fit($("office").value||"ชื่อหน่วยงาน",20,700,NF,L?340:356);ft($("office").value,"ชื่อหน่วยงาน",TX+2,156);
- const d=thaiDate($("date").value);if(d){g.font="600 19px "+BF;shadow(true);box(L?TX:32,174,g.measureText(d).width+36,34,17,st.light?dark:"#fff");shadow(false);g.fillStyle=st.light?"#fff":dark;g.fillText(d,L?TX+18:50,198)}
- shadow(true);circle(CX,142,110,acc);shadow(false);circle(CX,142,103,"#fff");g.strokeStyle=acc;g.lineWidth=3;g.setLineDash([2,9]);g.beginPath();g.arc(CX,142,119,0,7);g.stroke();g.setLineDash([]);
+ g.fillStyle=tc;fit($("office").value||"ชื่อหน่วยงาน",20,700,NF,L?340:356);ft($("office").value,"ชื่อหน่วยงาน",TX+2,156);});
+  const d=thaiDate($("date").value);if(d){g.font="600 19px "+BF;el("date",{x:L?TX:32,y:174,w:g.measureText(d).width+36,h:34},()=>{g.textAlign="left";g.font="600 19px "+BF;shadow(true);box(L?TX:32,174,g.measureText(d).width+36,34,17,st.light?dark:"#fff");shadow(false);g.fillStyle=st.light?"#fff":dark;g.fillText(d,L?TX+18:50,198)})}
+el("chief",{x:CX-120,y:22,w:240,h:240},()=>{ shadow(true);circle(CX,142,110,acc);shadow(false);circle(CX,142,103,"#fff");g.strokeStyle=acc;g.lineWidth=3;g.setLineDash([2,9]);g.beginPath();g.arc(CX,142,119,0,7);g.stroke();g.setLineDash([]);
  if(img.chief){g.save();g.beginPath();g.arc(CX,142,98,0,7);g.clip();chiefPhoto(img.chief,CX);g.restore()}
- g.textAlign="center";shadow(true);box(CX-120,254,240,58,29,"#fff");shadow(false);box(CX-40,308,80,6,3,acc);g.fillStyle=dark;
- fit($("cname").value||"ชื่อ - นามสกุล",19,700,NF,224);ft($("cname").value,"ชื่อ - นามสกุล",CX,279);fit($("cpos").value||"ตำแหน่ง",15,400,NF,224);ft($("cpos").value,"ตำแหน่ง",CX,301);if(!img.chief){g.fillStyle="#777";g.font="600 18px "+NF;ft("","ใส่รูปผู้บริหาร",CX,148)}g.fillStyle=dark;
- let size=+$("hsize").value,lines;do{g.font="700 "+size+"px "+HF;lines=headWrap($("head").value.trim(),460);size--}while(lines.length>2&&size>16);
+ if(!img.chief){g.textAlign="center";g.fillStyle="#777";g.font="600 18px "+NF;ft("","ใส่รูปผู้บริหาร",CX,148)}});
+ el("name",{x:CX-120,y:254,w:240,h:60},()=>{ g.textAlign="center";shadow(true);box(CX-120,254,240,58,29,"#fff");shadow(false);box(CX-40,308,80,6,3,acc);g.fillStyle=dark;
+ fit($("cname").value||"ชื่อ - นามสกุล",19,700,NF,224);ft($("cname").value,"ชื่อ - นามสกุล",CX,279);fit($("cpos").value||"ตำแหน่ง",15,400,NF,224);ft($("cpos").value,"ตำแหน่ง",CX,301);g.fillStyle=dark;});
+  let size=+$("hsize").value,lines;do{g.font="700 "+size+"px "+HF;lines=headWrap($("head").value.trim(),460);size--}while(lines.length>2&&size>16);
  let y=242;if($("head").value.trim()){const lh=size*1.5,h=lines.length*lh+16,key=$("style").value;
-  let ink="#fff";g.save();flip();shadow(true);
+  el("head",{x:L?266:24,y,w:504,h},()=>{let ink="#fff";g.save();flip();shadow(true);
   if(key==="wave"||key==="ribbon"){path(`M0 ${y}H528L504 ${y+h/2}L528 ${y+h}H0Z`,dark);shadow(false);g.fillStyle=acc;g.fillRect(0,y+h-7,508,3);g.fillRect(0,y+4,508,3)}
   else if(key==="floral"||key==="thai"){box(24,y,504,h,h/2,"#fff");shadow(false);g.strokeStyle=acc;g.lineWidth=2.5;g.beginPath();g.roundRect(29,y+5,494,h-10,h/2);g.stroke();diamond(24,y+h/2,9,acc);diamond(528,y+h/2,9,acc);ink=dark}
   else if(key==="meadow"){box(24,y,504,h,20,"#fff");shadow(false);g.strokeStyle=mid;g.lineWidth=3;g.setLineDash([9,6]);g.beginPath();g.roundRect(30,y+6,492,h-12,15);g.stroke();g.setLineDash([]);flower(30,y+4,15,"#fff","#f7c531",8);flower(522,y+h-4,15,"#fff","#f7c531",8);ink=dark}
   else{path(`M42 ${y}H510L528 ${y+18}V${y+h-18}L510 ${y+h}H42L24 ${y+h-18}V${y+18}Z`,dark);shadow(false);g.strokeStyle=acc;g.lineWidth=2;g.strokeRect(32,y+7,488,h-14)}
-  g.restore();g.fillStyle=ink;g.textAlign="center";lines.forEach((l,i)=>g.fillText(l,L?518:276,y+8+lh*i+lh*.72));y+=h}
+  g.restore();g.fillStyle=ink;g.textAlign="center";lines.forEach((l,i)=>g.fillText(l,L?518:276,y+8+lh*i+lh*.72))});y+=h}
  y=Math.max(y,314)+18;
  const n=photos.length,minPhoto=n?(n>8?450:n>5?410:n>2?360:280):0,room=1030-y-minPhoto-28;
  const text=$("body").value.trim(),BD=fam("fbody"),frameKind=$("bframe").value,pad=frameKind==="tab"?36:14,extra=pad+14;
@@ -331,43 +358,28 @@ function draw(){
  while(L2.h>room+28-extra&&fs>12){fs-=.5;L2=layoutText(text,fs,BD)}
  if(L2.h>room+28-extra){warn="เนื้อหายาวเกินหนึ่งหน้า กรุณาตัดข้อความให้สั้นลง";while(L2.lines.length&&L2.h>room+28-extra)L2.h-=L2.lines.pop().lh}
  const th=L2.lines.length?L2.h+extra:0,first=$("order").value==="photo"&&n;
- const text_=y=>{if(th)drawText(L2,y,th,pad,frameKind,[dark,mid,bg,acc],BD,fs)};
- const photos_=(y,h)=>{y+=2;box(277,y,240,32,16,mid);g.fillStyle=acc;g.fillRect(28,y+15,232,2);g.fillRect(534,y+15,232,2);circle(264,y+16,5,acc);circle(530,y+16,5,acc);g.textAlign="center";g.fillStyle="#fff";g.font="700 17px "+HF;g.fillText("ประมวลภาพกิจกรรม",397,y+22);
+ const text_=y=>{if(th)area("text",{x:28,y,w:738,h:th},(h,moved)=>{let f=fs,T=L2;
+   if(moved){warn="";f=+$("bsize").value;T=layoutText(text,f,BD);while(T.h>h-extra&&f>10){f-=.5;T=layoutText(text,f,BD)}if(T.h>h-extra){warn="ข้อความยาวเกินกรอบ ขยายกรอบข้อความหรือตัดให้สั้นลง";while(T.lines.length&&T.h>h-extra)T.h-=T.lines.pop().lh}}
+   drawText(T,y,moved?h:th,pad,frameKind,[dark,mid,bg,acc],BD,f)})};
+ const photos_=(top,tall)=>area("photos",{x:28,y:top,w:738,h:tall},h=>{const y=top+2,cx=28+CW/2,ln=Math.max(0,CW/2-137);box(cx-120,y,240,32,16,mid);g.fillStyle=acc;g.fillRect(28,y+15,ln,2);g.fillRect(28+CW-ln,y+15,ln,2);circle(32+ln,y+16,5,acc);circle(24+CW-ln,y+16,5,acc);g.textAlign="center";g.fillStyle="#fff";g.font="700 17px "+HF;g.fillText("ประมวลภาพกิจกรรม",cx,y+22);
   const mode=$("grid").value,tilt=mode==="tilt",t=n>6?22:34;
-  rects(n,mode,28,y+42,738,h-44,tilt?6:10).forEach(([px,py,pw,ph],k)=>{g.save();if(tilt){g.translate(px+pw/2,py+ph/2);g.rotate([-.03,.025,-.018,.032][k%4]);g.translate(-px-pw/2,-py-ph/2);px+=5;py+=5;pw-=10;ph-=10}frame(photos[k],px,py,pw,ph,t,[dark,mid,bg,acc],k+1);g.restore()})};
+  rects(n,mode,28,y+42,CW,h-44,tilt?6:10).forEach(([px,py,pw,ph],k)=>{g.save();if(tilt){g.translate(px+pw/2,py+ph/2);g.rotate([-.03,.025,-.018,.032][k%4]);g.translate(-px-pw/2,-py-ph/2);px+=5;py+=5;pw-=10;ph-=10}frame(photos[k],px,py,pw,ph,t,[dark,mid,bg,acc],k+1);g.restore()})});
  const ph=1030-y-(th?th+16:0);
  if(first){photos_(y,ph);text_(y+ph+12)}else{text_(y);if(n)photos_(y+(th?th+16:0),ph)}
- st.foot(dark,mid,acc);footer(dark,acc);
+ st.foot(dark,mid,acc);el("footer",{x:64,y:1060,w:666,h:60},()=>footer(dark,acc));
  const miss=[[img.seal,"ตราหน่วยงาน"],[img.chief,"รูปผู้บริหาร"],[$("cname").value.trim(),"ชื่อผู้บริหาร"],[$("cpos").value.trim(),"ตำแหน่ง"],[$("office").value.trim(),"ชื่อหน่วยงาน"],[$("faddr").value.trim(),"ที่อยู่"],[$("fphone").value.trim(),"เบอร์โทร"]].filter(v=>!v[0]).map(v=>v[1]);
  $("warn").textContent=[warn,miss.length?"ยังไม่ได้ใส่: "+miss.join(", "):""].filter(Boolean).join(" | ");
  if($("datetext").value.trim()&&!$("date").value)$("warn").textContent="วันที่ไม่ถูกต้อง กรุณาพิมพ์แบบ 29/12/2569"+($("warn").textContent?" | "+$("warn").textContent:"");
+ syncOverlay();
 }
 Object.entries(NAMES).forEach(([k,v])=>$("style").add(new Option(v,k)));
-// designs the user made in Canva, kept on this device
-var designs=[];try{designs=JSON.parse(store.get("designs")||"[]")}catch(e){}
-function addDesign(d){const im=new Image();im.onload=()=>draw();im.src=d.url;
- STYLES["c_"+d.id]={light:d.ink==="dark",head(){g.setTransform(2,0,0,2,0,0);if(!im.naturalWidth)return;const k=Math.max(794/im.naturalWidth,1123/im.naturalHeight),w=im.naturalWidth*k,h=im.naturalHeight*k;g.drawImage(im,(794-w)/2,(1123-h)/2,w,h)},foot(){}};
- $("style").add(new Option("ของฉัน: "+d.name,"c_"+d.id))}
-function current(){return designs.find(d=>"c_"+d.id===$("style").value)}
-function syncDesign(){const d=current();$("dink").disabled=$("ddel").disabled=!d;if(d)$("dink").value=d.ink}
-const saveDesigns=()=>{const v=JSON.stringify(designs);store.set("designs",v);return store.get("designs")===v};
-designs.forEach(addDesign);
-$("dfile").addEventListener("change",async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;
- try{const i=await load(await read(f)),t=document.createElement("canvas");t.width=1588;t.height=2246;const x=t.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,1588,2246);
-  const k=Math.max(1588/i.width,2246/i.height);x.drawImage(i,(1588-i.width*k)/2,(2246-i.height*k)/2,i.width*k,i.height*k);
-  if(Math.abs(i.width/i.height-.707)>.03)alert("รูปนี้ไม่ใช่สัดส่วน A4 แนวตั้ง โปรแกรมจะตัดขอบส่วนเกินออก");
-  const px=x.getImageData(368,60,700,280).data;let sum=0;for(let n=0;n<px.length;n+=4)sum+=.3*px[n]+.59*px[n+1]+.11*px[n+2];
-  const d={id:Date.now(),name:f.name.replace(/\.[^.]+$/,"").slice(0,30),ink:sum/(px.length/4)>150?"dark":"white",url:t.toDataURL("image/jpeg",.85)};
-  designs.push(d);const kept=saveDesigns();addDesign(d);$("style").value="c_"+d.id;store.set("style",$("style").value);draw();
-  if(!kept)alert("พื้นที่ในเครื่องเต็ม ดีไซน์นี้ใช้ได้เฉพาะครั้งนี้ ลบดีไซน์เก่าก่อนแล้วเพิ่มใหม่")}
- catch(err){alert("เปิดรูปนี้ไม่ได้ กรุณาใช้ไฟล์ PNG หรือ JPG")}});
-$("dink").addEventListener("change",()=>{const d=current();if(!d)return;d.ink=$("dink").value;STYLES["c_"+d.id].light=d.ink==="dark";saveDesigns();draw()});
-$("ddel").onclick=()=>{const d=current();if(!d||!confirm("ลบดีไซน์ \""+d.name+"\" ?"))return;designs=designs.filter(v=>v!==d);saveDesigns();delete STYLES["c_"+d.id];$("style").querySelector('option[value="c_'+d.id+'"]').remove();$("style").value="wave";store.set("style","wave");draw()};
-$("dguide").onclick=()=>{const t=document.createElement("canvas");t.width=1588;t.height=2246;const x=t.getContext("2d");x.scale(2,2);x.fillStyle="#fff";x.fillRect(0,0,794,1123);x.textAlign="center";x.textBaseline="middle";
- const zone=(a,b,w,h,label,color)=>{x.fillStyle=color+"22";x.fillRect(a,b,w,h);x.strokeStyle=color;x.setLineDash([6,4]);x.strokeRect(a,b,w,h);x.fillStyle=color;x.font='600 16px "OP Sarabun",sans-serif';x.fillText(label,a+w/2,b+h/2,w-8)};
- zone(18,12,156,156,"ตราหน่วยงาน","#0a7d4f");zone(184,32,350,138,"ชื่อจดหมายข่าว และหน่วยงาน","#1f5fbf");zone(32,174,230,34,"วันที่","#1f5fbf");zone(542,22,240,240,"รูปผู้บริหาร","#0a7d4f");zone(542,266,240,48,"ชื่อ และตำแหน่ง","#0a7d4f");
- zone(24,242,504,66,"หัวข้อข่าว","#b3541e");zone(28,332,738,698,"เนื้อหา และรูปกิจกรรม (ควรเป็นพื้นอ่อน)","#b3541e");zone(64,1060,666,60,"ข้อความด้านล่าง","#1f5fbf");
- const a=document.createElement("a");a.href=t.toDataURL("image/png");a.download="แม่แบบวันเพจ A4.png";document.body.appendChild(a);a.click();a.remove()};
+try{layouts=JSON.parse(store.get("layouts")||"{}")}catch(e){}
+$("editlay").onclick=()=>{editing=!editing;sel=null;draw();if(editing)$("view").scrollIntoView({behavior:"smooth",block:"start"})};
+$("edone").onclick=()=>{editing=false;sel=null;draw()};
+$("ov").addEventListener("pointerdown",()=>{sel=null;syncOverlay()});
+$("ehide").onclick=()=>{if(!sel)return;mine()[sel]={...mine()[sel],hide:!(mine()[sel]||{}).hide};keepLayout();draw()};
+$("eone").onclick=()=>{if(!sel)return;delete mine()[sel];keepLayout();draw()};
+$("eall").onclick=()=>{if(!confirm("คืนการจัดวางของรูปแบบนี้เป็นค่าเดิมทั้งหมด?"))return;delete layouts[$("style").value];sel=null;keepLayout();draw()};
 $("random").onclick=()=>{const pick=id=>{const o=[...$(id).options].map(o=>o.value).filter(v=>v!==$(id).value);$(id).value=o[Math.random()*o.length|0]};["style","side","order","grid","bframe"].forEach(pick);$("theme").value=DEF[$("style").value]||$("theme").value;["style","theme","side","order","grid","bframe"].forEach(k=>store.set(k,$(k).value));draw()};
 $("style").addEventListener("change",()=>{$("theme").value=DEF[$("style").value]||$("theme").value;store.set("theme",$("theme").value);draw()});
 const LOOK=["bframe","align","indent","auto","bsize","hsize","ftitle","fhead","fbody","fname","fother"];
@@ -377,6 +389,7 @@ const KEEP=[...CHIEF,...ORG,"style","theme","side","order","grid",...LOOK,"emph"
 const START=Object.fromEntries(LOOK.map(k=>[k,$(k).value]));
 $("reset").onclick=()=>{LOOK.forEach(k=>{$(k).value=START[k];store.set(k,START[k])});draw()};
 KEEP.forEach(k=>{const v=store.get(k);if(v!==null)$(k).value=v;$(k).addEventListener("input",()=>{store.set(k,$(k).value);draw()})});
+if(!$("style").value){$("style").value="wave";store.set("style","wave")}
 $("cphoto").addEventListener("change",async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;
  try{const i=await load(await read(f)),k=Math.min(1,800/Math.max(i.width,i.height)),t=document.createElement("canvas");t.width=Math.round(i.width*k);t.height=Math.round(i.height*k);
   const x=t.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,t.width,t.height);x.drawImage(i,0,0,t.width,t.height);const url=t.toDataURL("image/jpeg",.92);
